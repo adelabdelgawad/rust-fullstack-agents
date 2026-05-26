@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — rust-fullstack-agents plugin installer
+# install.sh — rusty plugin installer
 # Usage:
 #   bash install.sh [PROJECT_DIR]        Install plugin into project
 #   bash install.sh --uninstall [DIR]    Remove plugin from project
@@ -8,9 +8,9 @@
 
 set -euo pipefail
 
-PLUGIN_NAME="rust-fullstack-agents"
+PLUGIN_NAME="rusty"
 PLUGIN_VERSION="3.0.0"
-LEGACY_PLUGIN_NAME="fullstack-agents"
+LEGACY_PLUGIN_NAME="rust-fullstack-agents"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_SOURCE_DIR="${SCRIPT_DIR}/plugins/${PLUGIN_NAME}"
 
@@ -223,7 +223,7 @@ if 'enabledPlugins' not in data:
 
   # Update settings.local.json:
   # 1. Remove legacy fullstack-agents key (upgrade-clean)
-  # 2. Add rust-fullstack-agents key
+  # 2. Add rusty key
 
   local legacy_key="${LEGACY_PLUGIN_NAME}@local-plugins"
   local new_key="${PLUGIN_NAME}@local-plugins"
@@ -262,7 +262,7 @@ with open(file, 'w') as f:
   fi
 
   # Register the local-plugins marketplace so @local-plugins resolves.
-  # Without this, enabledPlugins["rust-fullstack-agents@local-plugins"] is dangling.
+  # Without this, enabledPlugins["rusty@local-plugins"] is dangling.
   if have_jq; then
     local tmp
     tmp="$(mktemp)"
@@ -294,17 +294,17 @@ with open(file, 'w') as f:
   info "${PLUGIN_NAME} v${PLUGIN_VERSION} installed successfully."
   info ""
   info "Available commands:"
-  info "  /rust-fullstack-agents:status"
-  info "  /rust-fullstack-agents:analyze"
-  info "  /rust-fullstack-agents:generate"
-  info "  /rust-fullstack-agents:scaffold"
-  info "  /rust-fullstack-agents:review"
-  info "  /rust-fullstack-agents:debug"
-  info "  /rust-fullstack-agents:optimize"
-  info "  /rust-fullstack-agents:validate"
-  info "  /rust-fullstack-agents:gate"
+  info "  /rusty:status"
+  info "  /rusty:analyze"
+  info "  /rusty:generate"
+  info "  /rusty:scaffold"
+  info "  /rusty:review"
+  info "  /rusty:debug"
+  info "  /rusty:optimize"
+  info "  /rusty:validate"
+  info "  /rusty:gate"
   info ""
-  info "Start with: /rust-fullstack-agents:status"
+  info "Start with: /rusty:status"
 }
 
 # ---------------------------------------------------------------------------

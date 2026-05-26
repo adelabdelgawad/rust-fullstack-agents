@@ -1,6 +1,6 @@
 # skills.md
 
-All 29 skills in `rust-fullstack-agents`, grouped by domain.  See [agents.md](./agents.md)
+All 29 skills in `rusty`, grouped by domain.  See [agents.md](./agents.md)
 for which agents depend on each skill and [commands.md](./commands.md) for how commands
 trigger them.
 
@@ -8,7 +8,7 @@ trigger them.
 
 ## Meta / Orchestration (3)
 
-### `using-rust-fullstack-agents`
+### `using-rusty`
 **Purpose:** Hard routing gate — maps every user intent to the correct skill(s) and agent(s)
 before any code is written.  
 **Auto-trigger:** Every message involving Rust, Leptos, Axum, or SQLx code.  
@@ -17,14 +17,14 @@ before any code is written.
 
 ### `quality-gates`
 **Purpose:** Defines the 10-step quality-gate suite and its pass/fail criteria.  
-**Auto-trigger:** Invoked by `/rust-fullstack-agents:gate`; also fires as Phase 7 of every generate/scaffold/optimize agent.  
+**Auto-trigger:** Invoked by `/rusty:gate`; also fires as Phase 7 of every generate/scaffold/optimize agent.  
 **Key patterns:** fmt → clippy(ssr) → clippy(hydrate) → check → sqlx prepare --check → migration lint → hydration lint → patterns review → audit → summary.  
 **Anti-patterns prevented:** Skipping gate for "quick fixes"; declaring done without gate; `RUSTFA_FULL_GATE` bypass when not in CI.
 
 ### `rust-codebase-scanning`
 **Purpose:** Scans the project's actual style conventions and writes a session cache that
 overrides skill defaults for all downstream generation.  
-**Auto-trigger:** Phase 2 (SCAN) of every agent; explicitly via `/rust-fullstack-agents:analyze scanning`.  
+**Auto-trigger:** Phase 2 (SCAN) of every agent; explicitly via `/rusty:analyze scanning`.  
 **Key patterns:** Reads `Cargo.toml`, existing entities, server-fn encoding in use, error type name, audit-field conventions, FK naming.  
 **Anti-patterns prevented:** Generating code that contradicts established project style; stale cache drift after structural changes.  
 **Official-docs reference:** [Cargo workspaces](https://doc.rust-lang.org/cargo/reference/workspaces.html).
@@ -60,10 +60,10 @@ crate boundary conventions.
 ## Leptos (7)
 
 ### `leptos-component`
-**Purpose:** Patterns for `#[component]` functions: props, children, signal types, derive sets.  
-**Auto-trigger:** Any generation of a `.rs` file containing a Leptos component.  
-**Key patterns:** Props derive `#[prop(optional)]` for optional fields; `Children` not `ChildrenFn` unless closure needed; no direct DOM manipulation outside islands.  
-**Anti-patterns prevented:** `#[component]` returning `HtmlElement` directly; mutable closures in props.  
+**Purpose:** Patterns for `#[component]` AND `#[island]` functions plus reactivity primitives (`RwSignal`, `Memo`, `Effect`, signal splitting). Includes guidance on when to use a plain helper function instead of either attribute.  
+**Auto-trigger:** Any generation of a `.rs` file containing a Leptos component, island, or reactive primitive.  
+**Key patterns:** Props derive `#[prop(optional)]` for optional fields; `Children` not `ChildrenFn` unless closure needed; interactive functions are `#[island]`, server-only static ones are `#[component]`, reusable interactive helpers called from inside an island are plain `fn -> impl IntoView`.  
+**Anti-patterns prevented:** Interactive markup (`on:`/signal/Effect/ServerAction) declared as `#[component]`; over-componentizing into sibling `#[island]`s that share signals via props (fragmented ownership); `#[component]` returning `HtmlElement` directly.  
 **Official-docs references:** [Leptos book ch. 3](https://book.leptos.dev/), [ch. 6.1–6.4](https://book.leptos.dev/).
 
 ### `leptos-data-loading`
@@ -81,10 +81,10 @@ crate boundary conventions.
 **Official-docs references:** [Leptos book ch. 15.1–15.3](https://book.leptos.dev/).
 
 ### `leptos-action-form`
-**Purpose:** `<ActionForm>` and `ServerAction` wiring for mutation forms.  
+**Purpose:** `<ActionForm>` and `ServerAction` wiring for mutation forms. Forms are `#[island]` — the form, its trigger (if modal-opened), and its action buttons share one ownership tree.  
 **Auto-trigger:** `generate form`, `generate entity` (form step).  
-**Key patterns:** `let action = ServerAction::<MyFn>::new()`; `<ActionForm action=action>`; pending/error state derived from `action.pending()` and `action.value()`.  
-**Anti-patterns prevented:** `create_action` for form submission (use `ServerAction`); ignoring `action.value()` error state.  
+**Key patterns:** `let action = ServerAction::<MyFn>::new()`; `<ActionForm action=action>`; pending/error state derived from `action.pending()` and `action.value()`; form function declared `#[island]`.  
+**Anti-patterns prevented:** Form declared as `#[component]` (dead handlers, no `.pending()` reactivity); trigger in one `#[island]` and form in another (fragmented ownership); `create_action` for form submission (use `ServerAction`); ignoring `action.value()` error state.  
 **Official-docs reference:** [Leptos book ch. 16.1](https://book.leptos.dev/).
 
 ### `leptos-routing`
@@ -102,18 +102,18 @@ crate boundary conventions.
 **Official-docs reference:** [Leptos book ch. 18](https://book.leptos.dev/).
 
 ### `leptos-hydration-discipline`
-**Purpose:** SSR/hydration safety rules: feature guards, island boundaries, browser API access.  
+**Purpose:** SSR/hydration safety rules — the 13 canonical anti-patterns with grep detectors. Includes the islands-mode dead-UI detector (interactive markup inside `#[component]`).  
 **Auto-trigger:** `review hydration`, `debug hydration`, `validate hydration`, Phase 7 hydration lint of `quality-gates`.  
-**Key patterns:** `#[cfg(feature = "hydrate")]` on all browser API calls; `use_context` only from within island boundaries on server path; `window()`/`document()` guarded; `<Suspense>` on every `Resource`.  
-**Anti-patterns prevented:** Hydration mismatch panics; `window()` called on server; missing `<Suspense>`.  
+**Key patterns:** Interactive primitives only inside `#[island]`; `#[cfg(feature = "hydrate")]` on all browser API calls; `<Suspense>` on every `Resource`; `Resource::new` (not `LocalResource`) for primary page data; `<Portal>` mounted from inside an island.  
+**Anti-patterns prevented:** `on:`/`RwSignal`/`Effect`/`ServerAction` inside `#[component]` (Forbidden 13, dominant dead-UI bug); hydration mismatch panics; missing `<Suspense>`; `RwSignal` derived state.  
 **Official-docs references:** [Leptos book ch. 14.4](https://book.leptos.dev/), [leptos-use SSR](https://leptos-use.rs/server_side_rendering.html).
 
 ### `leptos-islands`
-**Purpose:** Island architecture: `#[island]` components, `IslandProvider`, WASM bundle impact.  
-**Auto-trigger:** `optimize wasm`, any generation in a project using island architecture.  
-**Key patterns:** Islands are minimal interactive units; heavy deps (e.g., `chrono` with full serde) excluded from hydrate target; `#[island]` not `#[component]` for client-interactive parts.  
-**Anti-patterns prevented:** Entire page as one island; large deps leaking into WASM bundle.  
-**Official-docs reference:** [Leptos book ch. 18](https://book.leptos.dev/).
+**Purpose:** Enterprise SSR Islands architecture. Teaches the four boundaries — hydration vs component vs ownership vs code-organization — and the rule that hydration boundaries follow ownership boundaries, not file/component boundaries. Covers modal/sheet/drawer/portal ownership, interactive helper functions vs sibling islands, and `RwSignal` cross-island incompatibility.  
+**Auto-trigger:** Adding `#[island]`/`#[component]`, designing hydration boundaries, building modals/sheets/dialogs/forms, debugging dead buttons or dead inputs, configuring `leptos/islands`, sizing WASM, `optimize wasm`, any generation in a project using island architecture.  
+**Key patterns:** SSR-first by default; one `#[island]` per independent ownership tree (NOT per reusable interactive helper); reusable interactive helpers are plain `fn -> impl IntoView`; trigger + modal state + content + form + action buttons live in one island subtree; portals mounted from inside islands; islands-aware router for in-app navigation.  
+**Anti-patterns prevented:** Whole-page mega-island (React-style full hydration); fragmenting one ownership tree across sibling `#[island]`s that share signals via props; `RwSignal` passed across island boundaries; `<Portal>` mounted from `#[component]` (modal interactivity dies); `Island`-suffixed names on non-hydration helpers; static UI marked `#[island]` (wasted WASM); interactive UI marked `#[component]` (dead handlers).  
+**Official-docs reference:** [Leptos book ch. 18 Islands](https://book.leptos.dev/islands/), [0.8 islands-router](https://leptos.dev/blog/islands-in-leptos-08/).
 
 ---
 

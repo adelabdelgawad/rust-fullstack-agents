@@ -1,6 +1,6 @@
 # commands.md
 
-All 9 slash commands exposed by `rust-fullstack-agents`.  Each command maps to one or more
+All 9 slash commands exposed by `rusty`.  Each command maps to one or more
 agents or skills.  See [agents.md](./agents.md) for agent details and [skills.md](./skills.md)
 for skill details.
 
@@ -10,23 +10,23 @@ for skill details.
 
 | Command | Purpose | Has subcommands |
 |---|---|---|
-| `/rust-fullstack-agents:generate` | Generate a code artifact or full stack layer | Yes (12) |
-| `/rust-fullstack-agents:scaffold` | Scaffold a new project or module | Yes (6) |
-| `/rust-fullstack-agents:review` | Review code for quality/security/performance/patterns/hydration | Yes (5) |
-| `/rust-fullstack-agents:analyze` | Analyze codebase, architecture, dependencies, or patterns | Yes (5) |
-| `/rust-fullstack-agents:debug` | Debug errors, logs, performance, or hydration | Yes (6) |
-| `/rust-fullstack-agents:optimize` | Optimize performance, queries, WASM, cleanup, or refactor | Yes (5) |
-| `/rust-fullstack-agents:validate` | Validate entity/server-fn-arch/hydration/quality-gates spec | Mixed |
-| `/rust-fullstack-agents:gate` | Run the full quality-gates suite | No |
-| `/rust-fullstack-agents:status` | Show project state and suggested next actions | No |
+| `/rusty:generate` | Generate a code artifact or full stack layer | Yes (12) |
+| `/rusty:scaffold` | Scaffold a new project or module | Yes (6) |
+| `/rusty:review` | Review code for quality/security/performance/patterns/hydration | Yes (5) |
+| `/rusty:analyze` | Analyze codebase, architecture, dependencies, or patterns | Yes (5) |
+| `/rusty:debug` | Debug errors, logs, performance, or hydration | Yes (6) |
+| `/rusty:optimize` | Optimize performance, queries, WASM, cleanup, or refactor | Yes (5) |
+| `/rusty:validate` | Validate entity/server-fn-arch/hydration/quality-gates spec | Mixed |
+| `/rusty:gate` | Run the full quality-gates suite | No |
+| `/rusty:status` | Show project state and suggested next actions | No |
 
 ---
 
-## /rust-fullstack-agents:generate
+## /rusty:generate
 
 **Purpose:** Generate a single artifact or the entire stack layer for a domain entity.
 
-**Usage:** `/rust-fullstack-agents:generate [<subcommand>] [<name>]`
+**Usage:** `/rusty:generate [<subcommand>] [<name>]`
 
 | Subcommand | Agent | Description |
 |---|---|---|
@@ -45,20 +45,20 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:generate entity product
-/rust-fullstack-agents:generate page products
-/rust-fullstack-agents:generate fullstack invoice
+/rusty:generate entity product
+/rusty:generate page products
+/rusty:generate fullstack invoice
 ```
 
 **Auto-chain:** `review/patterns-compliance` → (fix) → `quality-gates` → present.
 
 ---
 
-## /rust-fullstack-agents:scaffold
+## /rusty:scaffold
 
 **Purpose:** Create a new project skeleton or add a first-class module.
 
-**Usage:** `/rust-fullstack-agents:scaffold [<subcommand>] [<name>]`
+**Usage:** `/rusty:scaffold [<subcommand>] [<name>]`
 
 | Subcommand | Agent | Description |
 |---|---|---|
@@ -71,19 +71,19 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:scaffold project my_app
-/rust-fullstack-agents:scaffold module-auth
+/rusty:scaffold project my_app
+/rusty:scaffold module-auth
 ```
 
 **Auto-chain:** `review/patterns-compliance` → `quality-gates` → present.
 
 ---
 
-## /rust-fullstack-agents:review
+## /rusty:review
 
 **Purpose:** Read-only code review on one dimension.
 
-**Usage:** `/rust-fullstack-agents:review [<subcommand>]`
+**Usage:** `/rusty:review [<subcommand>]`
 
 | Subcommand | Agent |
 |---|---|
@@ -95,19 +95,19 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:review patterns
-/rust-fullstack-agents:review security
+/rusty:review patterns
+/rusty:review security
 ```
 
 **Auto-chain:** None — terminal read-only command.
 
 ---
 
-## /rust-fullstack-agents:analyze
+## /rusty:analyze
 
 **Purpose:** Read-only codebase analysis and inventory.
 
-**Usage:** `/rust-fullstack-agents:analyze [<subcommand>]`
+**Usage:** `/rusty:analyze [<subcommand>]`
 
 | Subcommand | Routes to |
 |---|---|
@@ -119,19 +119,19 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:analyze codebase
-/rust-fullstack-agents:analyze scanning
+/rusty:analyze codebase
+/rusty:analyze scanning
 ```
 
 **Auto-chain:** None.  `codebase` and `scanning` refresh the session scan cache.
 
 ---
 
-## /rust-fullstack-agents:debug
+## /rusty:debug
 
 **Purpose:** Root-cause-first debugging.  REPRODUCE → INVESTIGATE before any fix.
 
-**Usage:** `/rust-fullstack-agents:debug [<subcommand>]`
+**Usage:** `/rusty:debug [<subcommand>]`
 
 | Subcommand | Routes to |
 |---|---|
@@ -144,19 +144,19 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:debug compile
-/rust-fullstack-agents:debug hydration
+/rusty:debug compile
+/rusty:debug hydration
 ```
 
-**Auto-chain:** If a fix modifies source files, `/rust-fullstack-agents:gate` fires automatically.
+**Auto-chain:** If a fix modifies source files, `/rusty:gate` fires automatically.
 
 ---
 
-## /rust-fullstack-agents:optimize
+## /rusty:optimize
 
 **Purpose:** Targeted code improvements on a specific axis.
 
-**Usage:** `/rust-fullstack-agents:optimize [<subcommand>]`
+**Usage:** `/rusty:optimize [<subcommand>]`
 
 | Subcommand | Agent |
 |---|---|
@@ -168,19 +168,19 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:optimize queries
-/rust-fullstack-agents:optimize wasm
+/rusty:optimize queries
+/rusty:optimize wasm
 ```
 
 **Auto-chain:** `review/patterns-compliance` → `quality-gates` → present.
 
 ---
 
-## /rust-fullstack-agents:validate
+## /rusty:validate
 
 **Purpose:** Architectural conformance audit.  Read-only.
 
-**Usage:** `/rust-fullstack-agents:validate <entity-name> | server-fn-arch | hydration | quality-gates`
+**Usage:** `/rusty:validate <entity-name> | server-fn-arch | hydration | quality-gates`
 
 | Argument | Routes to | Description |
 |---|---|---|
@@ -191,20 +191,20 @@ for skill details.
 
 **Examples:**
 ```
-/rust-fullstack-agents:validate product
-/rust-fullstack-agents:validate server-fn-arch
-/rust-fullstack-agents:validate quality-gates
+/rusty:validate product
+/rusty:validate server-fn-arch
+/rusty:validate quality-gates
 ```
 
 **Auto-chain:** None — terminal read-only command.
 
 ---
 
-## /rust-fullstack-agents:gate
+## /rusty:gate
 
 **Purpose:** Execute the full 10-step quality-gates suite.  Required before every commit or PR.
 
-**Usage:** `/rust-fullstack-agents:gate`
+**Usage:** `/rusty:gate`
 
 **Steps:**
 1. `cargo fmt --all -- --check`
@@ -224,11 +224,11 @@ Set `RUSTFA_FULL_GATE=1` to collect all failures in one pass.
 
 ---
 
-## /rust-fullstack-agents:status
+## /rusty:status
 
 **Purpose:** Read-only snapshot of the current project state with suggested next actions.
 
-**Usage:** `/rust-fullstack-agents:status`
+**Usage:** `/rusty:status`
 
 Detects: workspace layout, Leptos/Axum/SQLx versions, auth/jobs/websocket modules,
 migration status, SQLx offline cache freshness, scan cache age, and stop-gate hook

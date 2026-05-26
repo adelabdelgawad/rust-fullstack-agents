@@ -1,6 +1,6 @@
 # agents.md
 
-Reference for all 35 user-facing agents in `rust-fullstack-agents`, grouped by category.
+Reference for all 35 user-facing agents in `rusty`, grouped by category.
 See [commands.md](./commands.md) for command entry points and [skills.md](./skills.md) for
 the skills each agent depends on.
 
@@ -13,7 +13,7 @@ reference this lifecycle by phase number.
 
 | Phase | Name | Description |
 |---|---|---|
-| 1 | DETECT | Identify user intent; map to routing table in `using-rust-fullstack-agents` |
+| 1 | DETECT | Identify user intent; map to routing table in `using-rusty` |
 | 2 | SCAN | Confirm `rust-codebase-scanning` has run this session; invoke if not |
 | 3 | DIALOGUE | Ask the minimum questions required to define the artifact |
 | 4 | INVOKE | Call primary skill(s) from the routing table before writing any code |
@@ -25,7 +25,7 @@ reference this lifecycle by phase number.
 
 ## Review Agents (5)
 
-Invoked via [`/rust-fullstack-agents:review`](../plugins/rust-fullstack-agents/commands/review.md).
+Invoked via [`/rusty:review`](../plugins/rusty/commands/review.md).
 All review agents are read-only (Phases 1–4 only; Phase 5 is report, not generation).
 
 | Agent | Description | Trigger | Key skill deps |
@@ -40,7 +40,7 @@ All review agents are read-only (Phases 1–4 only; Phase 5 is report, not gener
 
 ## Generate Agents (11)
 
-Invoked via [`/rust-fullstack-agents:generate`](../plugins/rust-fullstack-agents/commands/generate.md).
+Invoked via [`/rusty:generate`](../plugins/rusty/commands/generate.md).
 All generate agents run the full 7-phase lifecycle.
 
 | Agent | Description | Trigger | Patterns enforced | Key skill deps |
@@ -64,7 +64,7 @@ via `agents/_core/orchestration.md`.
 
 ## Analyze Agents (4)
 
-Invoked via [`/rust-fullstack-agents:analyze`](../plugins/rust-fullstack-agents/commands/analyze.md).
+Invoked via [`/rusty:analyze`](../plugins/rusty/commands/analyze.md).
 Read-only; update the session scan cache where noted.
 
 | Agent | Description | Trigger | Key skill deps |
@@ -78,7 +78,7 @@ Read-only; update the session scan cache where noted.
 
 ## Scaffold Agents (6)
 
-Invoked via [`/rust-fullstack-agents:scaffold`](../plugins/rust-fullstack-agents/commands/scaffold.md).
+Invoked via [`/rusty:scaffold`](../plugins/rusty/commands/scaffold.md).
 All scaffold agents run the full 7-phase lifecycle.
 
 | Agent | Description | Trigger | Patterns enforced | Key skill deps |
@@ -94,7 +94,7 @@ All scaffold agents run the full 7-phase lifecycle.
 
 ## Debug Agents (4)
 
-Invoked via [`/rust-fullstack-agents:debug`](../plugins/rust-fullstack-agents/commands/debug.md).
+Invoked via [`/rusty:debug`](../plugins/rusty/commands/debug.md).
 REPRODUCE → INVESTIGATE before any fix.
 
 | Agent | Description | Trigger | Key skill deps |
@@ -108,7 +108,7 @@ REPRODUCE → INVESTIGATE before any fix.
 
 ## Optimize Agents (5)
 
-Invoked via [`/rust-fullstack-agents:optimize`](../plugins/rust-fullstack-agents/commands/optimize.md).
+Invoked via [`/rusty:optimize`](../plugins/rusty/commands/optimize.md).
 Document baseline → propose change → gate.
 
 | Agent | Description | Trigger | Key skill deps |

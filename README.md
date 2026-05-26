@@ -20,8 +20,8 @@ generation, review, scaffolding, debugging, and non-skippable quality gates.
 ### From the marketplace
 
 ```
-/plugin marketplace add rust-fullstack-agents
-/plugin install rust-fullstack-agents
+/plugin marketplace add rusty
+/plugin install rusty
 ```
 
 ### From local clone
@@ -35,26 +35,26 @@ bash install.sh /path/to/your/project
 Then in Claude Code:
 
 ```
-/rust-fullstack-agents:status
+/rusty:status
 ```
 
 ## Commands (9)
 
 | Command    | Usage                                                      |
 |------------|------------------------------------------------------------|
-| `analyze`  | `/rust-fullstack-agents:analyze [codebase|architecture|dependencies|patterns]` |
-| `generate` | `/rust-fullstack-agents:generate [entity|page|form|server-fn|migration|job|...] <name>` |
-| `scaffold` | `/rust-fullstack-agents:scaffold [project|workspace|module-domain|...] <name>` |
-| `review`   | `/rust-fullstack-agents:review [quality|security|performance|patterns|hydration]` |
-| `debug`    | `/rust-fullstack-agents:debug [error|compile|logs|performance|hydration|batch]` |
-| `optimize` | `/rust-fullstack-agents:optimize [performance|queries|wasm|cleanup|refactor]` |
-| `validate` | `/rust-fullstack-agents:validate [entity|server-fn-arch|hydration|quality-gates]` |
-| `gate`     | `/rust-fullstack-agents:gate` — runs full quality-gate suite |
-| `status`   | `/rust-fullstack-agents:status` — workspace detection summary |
+| `analyze`  | `/rusty:analyze [codebase|architecture|dependencies|patterns]` |
+| `generate` | `/rusty:generate [entity|page|form|server-fn|migration|job|...] <name>` |
+| `scaffold` | `/rusty:scaffold [project|workspace|module-domain|...] <name>` |
+| `review`   | `/rusty:review [quality|security|performance|patterns|hydration]` |
+| `debug`    | `/rusty:debug [error|compile|logs|performance|hydration|batch]` |
+| `optimize` | `/rusty:optimize [performance|queries|wasm|cleanup|refactor]` |
+| `validate` | `/rusty:validate [entity|server-fn-arch|hydration|quality-gates]` |
+| `gate`     | `/rusty:gate` — runs full quality-gate suite |
+| `status`   | `/rusty:status` — workspace detection summary |
 
 ## Skill Domains (29)
 
-**Meta/orchestration (3):** using-rust-fullstack-agents, rust-codebase-scanning,
+**Meta/orchestration (3):** using-rusty, rust-codebase-scanning,
 quality-gates
 
 **Cargo/workspace (2):** workspace-architecture, cargo-leptos-config
@@ -88,19 +88,19 @@ background-jobs, data-table
 
 ```
 # 1. Start
-/rust-fullstack-agents:status
+/rusty:status
 
 # 2. Scaffold a new project (or open an existing one)
-/rust-fullstack-agents:scaffold project my-app
+/rusty:scaffold project my-app
 
 # 3. Generate a domain entity with full CRUD
-/rust-fullstack-agents:generate entity product
+/rusty:generate entity product
 
 # 4. Review before committing
-/rust-fullstack-agents:review quality
+/rusty:review quality
 
 # 5. Gate (mandatory before PR)
-/rust-fullstack-agents:gate
+/rusty:gate
 ```
 
 ## Philosophy
