@@ -1,0 +1,171 @@
+{
+  "name": "rust-fullstack-agents",
+  "title": "Rust Fullstack Agents",
+  "description": "Pattern-driven code generation, review, scaffolding, debugging, and quality gates for Rust+Leptos+Axum+SQLx fullstack applications. SSR-first, server-fn-first, single-language discipline.",
+  "version": "3.0.0",
+  "license": "MIT",
+  "homepage": "https://github.com/adelabdelgawad/fullstack-agents",
+  "author": "Adel Abdelgawad",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adelabdelgawad/fullstack-agents"
+  },
+  "keywords": [
+    "rust",
+    "leptos",
+    "axum",
+    "sqlx",
+    "ssr",
+    "wasm",
+    "hydration",
+    "fullstack",
+    "agents",
+    "code-generation",
+    "scaffolding",
+    "postgres",
+    "tokio",
+    "server-functions",
+    "cargo-leptos"
+  ],
+  "categories": [
+    "fullstack",
+    "backend",
+    "frontend",
+    "rust",
+    "leptos"
+  ],
+  "compatibility": {
+    "rustc": ">=1.94",
+    "leptos": ">=0.8",
+    "axum": ">=0.8",
+    "sqlx": ">=0.9"
+  },
+  "skills": [
+    "using-rust-fullstack-agents",
+    "rust-codebase-scanning",
+    "quality-gates",
+    "workspace-architecture",
+    "cargo-leptos-config",
+    "leptos-component",
+    "leptos-data-loading",
+    "leptos-server-fn",
+    "leptos-action-form",
+    "leptos-routing",
+    "leptos-error-handling",
+    "leptos-islands",
+    "leptos-hydration-discipline",
+    "axum-handler",
+    "axum-middleware",
+    "axum-websocket",
+    "sqlx-query",
+    "sqlx-pool",
+    "sqlx-migrations",
+    "sqlx-types",
+    "sqlx-offline",
+    "sqlx-errors",
+    "rust-error-handling",
+    "dto-domain",
+    "auth-session",
+    "background-jobs",
+    "data-table",
+    "debug",
+    "batch-error-resolution"
+  ],
+  "agents": {
+    "review": [
+      "code-quality",
+      "security",
+      "performance",
+      "patterns-compliance",
+      "hydration"
+    ],
+    "generate": [
+      "sqlx-entity",
+      "leptos-page",
+      "leptos-data-table",
+      "leptos-form",
+      "server-fn",
+      "axum-handler",
+      "migration",
+      "background-job",
+      "websocket",
+      "auth-scaffold",
+      "docker-service"
+    ],
+    "analyze": [
+      "codebase",
+      "architecture",
+      "dependencies",
+      "patterns"
+    ],
+    "scaffold": [
+      "project-leptos-axum",
+      "project-leptos-workspace",
+      "module-domain",
+      "module-auth",
+      "module-background-jobs",
+      "docker-infrastructure"
+    ],
+    "debug": [
+      "error-diagnosis",
+      "log-analysis",
+      "performance-profiling",
+      "hydration-mismatch"
+    ],
+    "optimize": [
+      "performance",
+      "query-optimization",
+      "wasm-bundle",
+      "code-cleanup",
+      "refactoring"
+    ]
+  },
+  "commands": [
+    {
+      "name": "analyze",
+      "description": "Analyze codebase structure, architecture, dependencies, or patterns. Produces an inventory of workspace layout, server-fn coverage, migration ledger, and module DAG.",
+      "usage": "/rust-fullstack-agents:analyze [codebase|architecture|dependencies|patterns]"
+    },
+    {
+      "name": "generate",
+      "description": "Generate code artifacts following Rust+Leptos+Axum+SQLx patterns: entities, pages, forms, server functions, handlers, migrations, background jobs, websocket endpoints, auth scaffold, or Docker service definitions.",
+      "usage": "/rust-fullstack-agents:generate [entity|page|data-table|form|server-fn|axum-handler|migration|job|websocket|auth|docker-service|fullstack] <name>"
+    },
+    {
+      "name": "scaffold",
+      "description": "Scaffold new projects or modules: a single-crate start-axum project, a workspace variant, or domain/auth/background-jobs modules within an existing project.",
+      "usage": "/rust-fullstack-agents:scaffold [project|workspace|module-domain|module-auth|module-jobs|docker] <name>"
+    },
+    {
+      "name": "review",
+      "description": "Review code for quality, security, performance, pattern compliance, or hydration correctness. Each dimension corresponds to a dedicated review agent.",
+      "usage": "/rust-fullstack-agents:review [quality|security|performance|patterns|hydration]"
+    },
+    {
+      "name": "debug",
+      "description": "Debug errors, analyze logs, profile performance, or diagnose hydration mismatches. Enforces root-cause-first discipline: REPRODUCE then INVESTIGATE before proposing any fix.",
+      "usage": "/rust-fullstack-agents:debug [error|compile|logs|performance|hydration|batch]"
+    },
+    {
+      "name": "optimize",
+      "description": "Optimize for async performance, query efficiency, WASM bundle size, code cleanliness, or structural refactoring.",
+      "usage": "/rust-fullstack-agents:optimize [performance|queries|wasm|cleanup|refactor]"
+    },
+    {
+      "name": "validate",
+      "description": "Validate that an entity, server function, or hydration boundary follows the project's architecture patterns.",
+      "usage": "/rust-fullstack-agents:validate [entity|server-fn-arch|hydration|quality-gates]"
+    },
+    {
+      "name": "gate",
+      "description": "Run the quality-gates suite: fmt check, clippy (ssr + hydrate targets), sqlx prepare check, migration syntax check, hydration lint, patterns review, and cargo audit. Required before committing or opening a PR.",
+      "usage": "/rust-fullstack-agents:gate"
+    },
+    {
+      "name": "status",
+      "description": "Show detected workspace layout, Leptos/Axum/SQLx versions from Cargo.toml, active modules, hook status, and codebase scan cache age.",
+      "usage": "/rust-fullstack-agents:status"
+    }
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# prompt-scan — UserPromptSubmit hook for rust-fullstack-agents.
+# Detects Rust/Leptos-related prompts and injects routing context.
+set -euo pipefail
+
+source "$(dirname "$0")/lib.sh"
+
+# Slurp stdin once.
+read_hook_stdin
+
+# Extract the prompt text.
+prompt="$(json_get_field "prompt" "$HOOK_INPUT")"
+
+if [ -z "$prompt" ]; then
+    exit 0
+fi
+
+# Lowercase for case-insensitive matching.
+prompt_lower="$(printf '%s' "$prompt" | tr '[:upper:]' '[:lower:]')"
+
+# Check if the prompt mentions Rust/Leptos ecosystem topics.
+# Use grep -E for extended regex matching against the lowercased prompt.
+if ! printf '%s' "$prompt_lower" | grep -qE \
+    'rust|leptos|axum|sqlx|cargo|wasm|hydrat|server.?fn|tower|tokio|postgres|migration|\.rs\b|cargo\.toml|sqlx::|#\[server\]|#\[component\]|apalis'; then
+    exit 0
+fi
+
+# Classify intent from the prompt.
+intent="general"
+
+if printf '%s' "$prompt_lower" | grep -qE 'create|add|scaffold|implement|generate|build|make|new'; then
+    intent="generate"
+elif printf '%s' "$prompt_lower" | grep -qE 'review|audit|check|inspect|lint|verify'; then
+    intent="review"
+elif printf '%s' "$prompt_lower" | grep -qE "error|panic|broken|fix|debug|fail|crash|won't compile|wont compile"; then
+    intent="debug"
+fi
+
+# Emit context block to stdout (UserPromptSubmit context injection).
+cat <<CONTEXT
+[rust-fullstack-agents] Detected Rust/Leptos topic. Required actions:
+  1. Skill: using-rust-fullstack-agents  (if not yet this session)
+  2. Skill: rust-codebase-scanning       (if not yet this session)
+  3. Skill: <domain skill from routing table>  (based on intent: ${intent})
+  4. After code lands: Skill: quality-gates  (or /rust-fullstack-agents:gate)
+Hook will block writes to *.rs / Cargo.toml / migrations/ until steps 1-2 run.
+CONTEXT
+
+exit 0

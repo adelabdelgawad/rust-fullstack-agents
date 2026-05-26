@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# pre-edit-gate — PreToolUse hook for rust-fullstack-agents.
+# Blocks edits to Rust/Leptos files until required skills have been invoked.
+set -euo pipefail
+
+source "$(dirname "$0")/lib.sh"
+
+# Slurp stdin once.
+read_hook_stdin
+
+# Extract fields.
+file_path="$(json_get_field "tool_input.file_path" "$HOOK_INPUT")"
+transcript_path="$(json_get_field "transcript_path" "$HOOK_INPUT")"
+
+# If no file path, nothing to gate.
+if [ -z "$file_path" ]; then
+    exit 0
+fi
+
+# Only gate Rust/Leptos project files.
+if ! is_rust_path "$file_path"; then
+    exit 0
+fi
+
+# Check that both required skills have been invoked in the transcript.
+gate_ok=true
+
+if ! transcript_has_skill "$transcript_path" "using-rust-fullstack-agents"; then
+    gate_ok=false
+fi
+
+if ! transcript_has_skill "$transcript_path" "rust-codebase-scanning"; then
+    gate_ok=false
+fi
+
+if [ "$gate_ok" = "true" ]; then
+    exit 0
+fi
+
+# Emit blocking message to stderr. Exit 2 causes Claude Code to surface this
+# as a blocking error fed back to the agent.
+cat >&2 <<BLOCK
+[rust-fullstack-agents] BLOCKED: editing ${file_path} requires:
+  1. Skill: using-rust-fullstack-agents  (the routing gate)
+  2. Skill: rust-codebase-scanning       (cache the project style profile)
+Invoke both via the Skill tool, then retry the edit. This prevents pattern drift.
+BLOCK
+
+exit 2

@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# stop-gate — Stop hook for rust-fullstack-agents.
+# Runs the fast quality-gate subset on Rust files touched since the last
+# user message. Blocks the Stop if any gate fails.
+set -euo pipefail
+
+source "$(dirname "$0")/lib.sh"
+
+# Slurp stdin once.
+read_hook_stdin
+
+# Extract transcript path.
+transcript_path="$(json_get_field "transcript_path" "$HOOK_INPUT")"
+
+# If no transcript, nothing to check.
+if [ -z "$transcript_path" ] || [ ! -f "$transcript_path" ]; then
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Collect file paths from Edit/Write/MultiEdit tool calls since the last
+# user message in the transcript.
+#
+# Transcript JSONL structure (verified against real transcripts):
+#   Top-level object per line, with:
+#     .message.role = "user" | "assistant"
+#     .message.content[].name = "Edit" | "Write" | "MultiEdit" | "Skill"
+#     .message.content[].input.file_path = "/path/to/file"
+#
+# We use recursive jq `.. | objects | .file_path? // empty` to be resilient
+# to any nesting depth, so this works for both the hook stdin payload
+# (which uses tool_input.file_path) and transcript lines (which use
+# message.content[].input.file_path).
+# ---------------------------------------------------------------------------
+
+# Find the line number of the last user-role entry.
+last_user_line=1
+if grep -n '"role":"user"' "$transcript_path" >/dev/null 2>&1; then
+    last_user_line="$(grep -n '"role":"user"' "$transcript_path" 2>/dev/null | tail -1 | cut -d: -f1)"
+fi
+
+# Collect touched paths from tool calls after the last user message.
+touched_paths=()
+
+while IFS= read -r line; do
+    # Only look at lines that involve our edit tools.
+    if ! printf '%s' "$line" | grep -qE '"(Edit|Write|MultiEdit)"'; then
+        continue
+    fi
+    # Extract file_path recursively — handles both hook stdin and transcript nesting.
+    if command -v jq >/dev/null 2>&1; then
+        fp="$(printf '%s' "$line" | jq -r '.. | objects | .file_path? // empty' 2>/dev/null | head -1 || true)"
+    else
+        fp="$(python3 - "$line" <<'PYEOF' 2>/dev/null || true
+import sys, json
+
+def find_file_path(obj):
+    if isinstance(obj, dict):
+        if "file_path" in obj:
+            return obj["file_path"]
+        for v in obj.values():
+            r = find_file_path(v)
+            if r:
+                return r
+    elif isinstance(obj, list):
+        for item in obj:
+            r = find_file_path(item)
+            if r:
+                return r
+    return None
+
+try:
+    data = json.loads(sys.argv[1])
+    result = find_file_path(data)
+    print(result or "", end="")
+except Exception:
+    print("", end="")
+PYEOF
+)"
+    fi
+    if [ -n "$fp" ]; then
+        touched_paths+=("$fp")
+    fi
+done < <(tail -n +"$last_user_line" "$transcript_path" 2>/dev/null || true)
+
+# Check if any touched path is a Rust/Leptos file.
+has_rust_file=false
+for fp in "${touched_paths[@]:-}"; do
+    if [ -n "$fp" ] && is_rust_path "$fp"; then
+        has_rust_file=true
+        break
+    fi
+done
+
+if [ "$has_rust_file" = "false" ]; then
+    # No Rust files touched; skip all gates.
+    echo "[rust-fullstack-agents] quality gates passed."
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Run the fast gate subset.
+# Full suite is triggered by RUSTFA_FULL_GATE=1.
+# ---------------------------------------------------------------------------
+
+project_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+
+# Helper: emit block JSON and exit 2.
+block_stop() {
+    local reason="${1:-gate failed}"
+    if command -v jq >/dev/null 2>&1; then
+        jq -nc --arg r "$reason" '{"decision":"block","reason":$r}'
+    else
+        python3 -c "import json, sys; print(json.dumps({'decision':'block','reason':sys.argv[1]}))" "$reason"
+    fi
+    exit 2
+}
+
+# Safe first-line extraction without head pipe (avoids SIGPIPE under set -e).
+first_line_of() {
+    local text="${1:-}"
+    printf '%s' "${text%%$'\n'*}"
+}
+
+# ── Step 1: cargo fmt --check ──────────────────────────────────────────────
+if [ -f "${project_dir}/Cargo.toml" ]; then
+    fmt_output="$(cd "$project_dir" && cargo fmt --all -- --check 2>&1)" || {
+        block_stop "cargo fmt --check failed: $(first_line_of "$fmt_output")"
+    }
+fi
+
+# ── Step 2: cargo clippy ssr ───────────────────────────────────────────────
+if [ -f "${project_dir}/Cargo.toml" ]; then
+    # Determine if ssr feature exists.
+    has_ssr=false
+    if grep -q 'ssr' "${project_dir}/Cargo.toml" 2>/dev/null; then
+        has_ssr=true
+    fi
+
+    if [ "$has_ssr" = "true" ]; then
+        clippy_output="$(cd "$project_dir" && cargo clippy --no-default-features --features=ssr --all-targets -- -D warnings 2>&1)" || {
+            block_stop "cargo clippy (ssr) failed: $(first_line_of "$clippy_output")"
+        }
+    else
+        clippy_output="$(cd "$project_dir" && cargo clippy --all-targets -- -D warnings 2>&1)" || {
+            block_stop "cargo clippy failed: $(first_line_of "$clippy_output")"
+        }
+    fi
+fi
+
+# ── Step 3 (gate step 6): Migration syntax check ──────────────────────────
+migrations_dir="${project_dir}/migrations"
+if [ -d "$migrations_dir" ]; then
+    bad_ddl="$(grep -InE '(DROP TABLE|DROP COLUMN|TRUNCATE)' "${migrations_dir}"/*.sql 2>/dev/null | grep -v '@destructive' || true)"
+    if [ -n "$bad_ddl" ]; then
+        block_stop "migration destructive DDL without @destructive marker: $(first_line_of "$bad_ddl")"
+    fi
+fi
+
+# ── Step 4 (gate step 7): Hydration lint ──────────────────────────────────
+hydration_fail=""
+
+for fp in "${touched_paths[@]:-}"; do
+    [ -n "$fp" ] || continue
+    [ -f "$fp" ] || continue
+    case "$fp" in *.rs) ;; *) continue ;; esac
+
+    # Check for cfg!(target_arch = "wasm32") inside view! macros (simplified: anywhere in file).
+    if grep -n 'cfg!(target_arch' "$fp" 2>/dev/null | grep -q '"wasm32"'; then
+        hydration_fail="cfg!(target_arch=\"wasm32\") found in ${fp} — forbidden inside view! blocks"
+        break
+    fi
+
+    # Check for <table> not followed by <tbody> (within ~5 lines).
+    if grep -n '<table' "$fp" 2>/dev/null | grep -qv '<tbody'; then
+        # More precise: find <table> lines, check next few lines for <tbody>.
+        while IFS= read -r tline; do
+            lineno="${tline%%:*}"
+            # Check the 5 lines following the <table> for <tbody>.
+            context="$(sed -n "$((lineno)),$((lineno + 5))p" "$fp" 2>/dev/null || true)"
+            if ! printf '%s' "$context" | grep -q '<tbody'; then
+                hydration_fail="<table> without <tbody> in ${fp}:${lineno}"
+                break 2
+            fi
+        done < <(grep -n '<table' "$fp" 2>/dev/null | grep -v '<tbody' || true)
+    fi
+
+    # Warn (non-blocking) for LocalResource::new.
+    if grep -qn 'LocalResource::new' "$fp" 2>/dev/null; then
+        echo "[rust-fullstack-agents] WARN: LocalResource::new found in ${fp} — ensure this is browser-only data, not primary SSR data." >&2
+    fi
+
+    # Check for unwrap()/expect() inside #[server] bodies (heuristic: within server fn blocks).
+    if grep -qn '#\[server\]' "$fp" 2>/dev/null; then
+        if grep -n '\.\(unwrap\|expect\)\s*(' "$fp" 2>/dev/null | grep -qv '//'; then
+            hydration_fail="unwrap()/expect() inside #[server] body in ${fp} — use ? with AppError instead"
+            break
+        fi
+    fi
+done
+
+if [ -n "$hydration_fail" ]; then
+    block_stop "hydration lint: ${hydration_fail}"
+fi
+
+# ── Optional: full gate suite (RUSTFA_FULL_GATE=1) ─────────────────────────
+if [ "${RUSTFA_FULL_GATE:-0}" = "1" ] && [ -f "${project_dir}/Cargo.toml" ]; then
+
+    # cargo check --no-default-features --features=ssr
+    check_output="$(cd "$project_dir" && cargo check --no-default-features --features=ssr 2>&1)" || {
+        block_stop "cargo check (ssr) failed: $(first_line_of "$check_output")"
+    }
+
+    # cargo sqlx prepare --check --workspace (if sqlx-cli present)
+    if command -v cargo-sqlx >/dev/null 2>&1 || cargo sqlx --version >/dev/null 2>&1; then
+        sqlx_output="$(cd "$project_dir" && cargo sqlx prepare --check --workspace 2>&1)" || {
+            block_stop "cargo sqlx prepare --check failed: $(first_line_of "$sqlx_output")"
+        }
+    fi
+
+    # cargo audit (if installed)
+    if command -v cargo-audit >/dev/null 2>&1 || cargo audit --version >/dev/null 2>&1; then
+        audit_output="$(cd "$project_dir" && cargo audit 2>&1)" || {
+            block_stop "cargo audit failed: $(first_line_of "$audit_output")"
+        }
+    fi
+fi
+
+# All gates passed.
+echo "[rust-fullstack-agents] quality gates passed."
+exit 0

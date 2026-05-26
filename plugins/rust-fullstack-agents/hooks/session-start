@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# session-start — SessionStart hook for rust-fullstack-agents.
+# Initialises per-session state and emits the plugin armed banner.
+set -euo pipefail
+
+source "$(dirname "$0")/lib.sh"
+
+# Slurp stdin once.
+read_hook_stdin
+
+# Extract session_id.
+session_id="$(json_get_field "session_id" "$HOOK_INPUT")"
+
+# Ensure state directory exists.
+sdir="$(state_dir)"
+
+# Write per-session state file.
+started_at="$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || python3 -c 'import datetime; print(datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"))')"
+state_file="${sdir}/session-${session_id}.json"
+
+# Use jq if available, else python3 fallback.
+if command -v jq >/dev/null 2>&1; then
+    jq -nc \
+        --arg sid "$session_id" \
+        --arg ts  "$started_at" \
+        '{"session_id":$sid,"started_at":$ts,"scan_done":false}' \
+        > "$state_file"
+else
+    python3 - "$session_id" "$started_at" "$state_file" <<'PYEOF'
+import json, sys
+sid, ts, path = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, "w") as fh:
+    json.dump({"session_id": sid, "started_at": ts, "scan_done": False}, fh)
+PYEOF
+fi
+
+# If CLAUDE_ENV_FILE is set, persist the session id for later bash commands.
+if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+    echo "RUSTFA_SESSION_ID=${session_id}" >> "$CLAUDE_ENV_FILE"
+fi
+
+# Emit the armed banner to stdout (SessionStart context injection).
+cat <<'BANNER'
+====================================================
+RUST+LEPTOS PLUGIN ARMED (rust-fullstack-agents v3)
+====================================================
+Before any Rust code:
+  1. Invoke Skill: using-rust-fullstack-agents (routing gate)
+  2. If Cargo.toml exists in this workspace, invoke Skill: rust-codebase-scanning
+  3. Match user intent → relevant domain skill from the routing table
+
+PreToolUse hook will BLOCK edits to *.rs / Cargo.toml / migrations/ until
+the meta-skill and codebase-scan have been invoked.
+
+Run `/rust-fullstack-agents:gate` before declaring work done.
+BANNER
+
+exit 0

@@ -1,0 +1,37 @@
+{
+  "name": "rust-fullstack-agents",
+  "title": "Rust Fullstack Agents",
+  "description": "Pattern-driven code generation, review, scaffolding, debugging, and quality gates for Rust+Leptos+Axum+SQLx fullstack applications. SSR-first, server-fn-first, single-language discipline.",
+  "version": "3.0.0",
+  "license": "MIT",
+  "homepage": "https://github.com/adelabdelgawad/fullstack-agents",
+  "author": "Adel Abdelgawad",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adelabdelgawad/fullstack-agents"
+  },
+  "keywords": [
+    "rust",
+    "leptos",
+    "axum",
+    "sqlx",
+    "ssr",
+    "wasm",
+    "hydration",
+    "fullstack",
+    "agents",
+    "code-generation",
+    "scaffolding",
+    "postgres",
+    "tokio",
+    "server-functions",
+    "cargo-leptos"
+  ],
+  "categories": [
+    "fullstack",
+    "backend",
+    "frontend",
+    "rust",
+    "leptos"
+  ]
+}

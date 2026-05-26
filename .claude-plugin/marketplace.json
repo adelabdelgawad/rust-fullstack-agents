@@ -1,0 +1,41 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "rust-fullstack-agents",
+  "description": "Pattern-driven code generation, review, scaffolding, debugging, and quality gates for Rust+Leptos+Axum+SQLx fullstack applications. SSR-first, server-fn-first, single-language discipline.",
+  "owner": {
+    "name": "Adel Abdelgawad",
+    "github": "https://github.com/adelabdelgawad"
+  },
+  "plugins": [
+    {
+      "name": "rust-fullstack-agents",
+      "source": "./plugins/rust-fullstack-agents",
+      "description": "Rust+Leptos+Axum+SQLx fullstack development toolkit: 29 skills, 35 agents, 9 commands, 5 sensitive hooks, non-skippable quality gates. SSR-first, server-fn-first.",
+      "version": "3.0.0",
+      "license": "MIT",
+      "homepage": "https://github.com/adelabdelgawad/fullstack-agents",
+      "author": {
+        "name": "Adel Abdelgawad",
+        "github": "https://github.com/adelabdelgawad"
+      },
+      "keywords": [
+        "rust",
+        "leptos",
+        "axum",
+        "sqlx",
+        "ssr",
+        "wasm",
+        "hydration",
+        "fullstack",
+        "agents",
+        "code-generation",
+        "scaffolding",
+        "postgres",
+        "tokio",
+        "server-functions",
+        "cargo-leptos"
+      ],
+      "category": "fullstack"
+    }
+  ]
+}
