@@ -49,6 +49,7 @@ user's intent, invoke the listed skill(s), and only then proceed.
 | Review performance | `quality-gates` | `performance` |
 | Review patterns | `quality-gates` | `patterns-compliance` |
 | Review hydration | `leptos-hydration-discipline` | `hydration` |
+| Review correctness / idioms / bug-detection | `rust-panic-vs-result`, `rust-concurrency`, `rust-unsafe`, `rust-ownership-borrowing`, `rust-pattern-matching` | `rust-correctness` |
 | Fix bug / compile error | `debug` | `error-diagnosis` |
 | Fix hydration mismatch | `leptos-hydration-discipline`, `debug` | `hydration-mismatch` |
 | Batch compiler errors | `batch-error-resolution` | `error-diagnosis` |
@@ -58,6 +59,45 @@ user's intent, invoke the listed skill(s), and only then proceed.
 | Analyze codebase | `rust-codebase-scanning` | `codebase` |
 | Run quality gates | `quality-gates` | (direct skill invocation) |
 | Generate fullstack entity | (all relevant skills — see orchestration.md) | all generate/ agents |
+| Ownership / borrow / move / clone errors (E0382/E0499/E0502/E0505) | `rust-ownership-borrowing` | `rust-correctness` |
+| Lifetime errors (E0106/E0515/E0597) | `rust-lifetimes` | `rust-correctness` |
+| Concurrency / Send-Sync / lock-across-await / deadlock | `rust-concurrency` | `rust-correctness` |
+| Rc/Arc/RefCell/Weak / cycles / interior mutability | `rust-smart-pointers` | `rust-correctness` |
+| Traits / generics / dyn / impl Trait / From-Into | `rust-traits-generics` | `rust-correctness` |
+| match / enum / if-let / let-else / exhaustiveness | `rust-pattern-matching` | `rust-correctness` |
+| panic / unwrap / expect / Result / ? / error philosophy | `rust-panic-vs-result`, `rust-error-handling` | `rust-correctness` |
+| Iterators / closures / Fn-FnMut-FnOnce | `rust-iterators-closures` | `rust-correctness` |
+| Vec / String / HashMap / collections | `rust-collections` | `rust-correctness` |
+| Writing tests / #[test] / TDD | `rust-testing` | `rust-correctness` |
+| unsafe / raw pointer / transmute / FFI | `rust-unsafe` | `rust-correctness` |
+
+---
+
+## Rust Language Correctness Layer
+
+<EXTREMELY-IMPORTANT>
+Eleven Book-grounded correctness skills back the `/rusty:review correctness` agent and
+auto-trigger on matching constructs. Each ships grep detectors that surface real bugs —
+not style suggestions. Invoke the relevant skill BEFORE writing code in that area.
+</EXTREMELY-IMPORTANT>
+
+| Trigger (what you are about to write or the error you see) | Correctness Skill |
+|---|---|
+| Move / borrow / clone / E0382 / E0499 / E0502 / E0505 | `rust-ownership-borrowing` |
+| Lifetime annotation / `'static` / E0106 / E0515 / E0597 | `rust-lifetimes` |
+| `Mutex` / `RwLock` / `Arc` / `Send` / `Sync` / lock-across-`.await` | `rust-concurrency` |
+| `Rc` / `RefCell` / `Weak` / interior mutability / cycle | `rust-smart-pointers` |
+| `trait` / `impl Trait` / `dyn Trait` / generics / `From`/`Into` | `rust-traits-generics` |
+| `match` / `if let` / `let else` / exhaustiveness / `enum` | `rust-pattern-matching` |
+| `unwrap()` / `expect()` / `panic!` / `?` / `Result` philosophy | `rust-panic-vs-result` |
+| Iterator chains / closures / `Fn` / `FnMut` / `FnOnce` | `rust-iterators-closures` |
+| `Vec` / `String` / `HashMap` / `BTreeMap` / capacity | `rust-collections` |
+| `#[test]` / `#[cfg(test)]` / TDD / test helpers | `rust-testing` |
+| `unsafe` / raw pointer / `transmute` / FFI | `rust-unsafe` |
+
+These skills auto-trigger from the `prompt-scan` hook when language-construct keywords
+appear in a prompt. They are also chained by the `rust-correctness` review agent
+(`/rusty:review correctness`).
 
 ---
 

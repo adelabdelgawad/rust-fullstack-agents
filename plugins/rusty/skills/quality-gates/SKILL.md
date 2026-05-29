@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Non-skippable 10-step verify chain for Rust+Leptos+Axum+SQLx projects. Covers fmt, clippy (ssr+hydrate), sqlx offline check, migration safety, hydration lints, patterns review, and cargo audit. Blocks completion on any failure.
+description: Non-skippable 11-step verify chain for Rust+Leptos+Axum+SQLx projects. Covers fmt, clippy (ssr+hydrate), sqlx offline check, migration safety, hydration lints, Rust correctness lints, patterns review, and cargo audit. Blocks completion on any failure.
 ---
 
 ## Overview
@@ -10,17 +10,17 @@ This skill is the **specification** for the quality gate suite.
 The `stop-gate` hook is the **executor** for the fast subset (steps 1, 2, 6, 7). It runs
 automatically at the end of every assistant turn that touched Rust files.
 
-The full suite (steps 1–10) runs when:
+The full suite (steps 1–11) runs when:
 - The post-generation auto-chain fires after any `generate` command.
 - The user invokes `/rusty:gate` directly.
-- The `RUSTFA_FULL_GATE=1` environment variable is set (makes the Stop hook run all 10 steps).
+- The `RUSTFA_FULL_GATE=1` environment variable is set (makes the Stop hook run all 11 steps).
 
 No step may be skipped unless the skip condition documented below is met. Any failure blocks
 the calling chain from declaring done until it is remediated.
 
 ---
 
-## The 10-Step Gate
+## The 11-Step Gate
 
 Run all steps in this exact order. Do not reorder.
 
@@ -143,7 +143,40 @@ grep -rn -A50 '#\[server\]' src/ \
 
 ---
 
-### Step 8 — Patterns Compliance Review
+### Step 8 — Rust Correctness Lint
+```bash
+# D1: unwrap/expect outside tests
+grep -rn '\.unwrap()\|\.expect(' src/ | grep -v '#\[cfg(test\|// allow-unwrap:'
+
+# D2: panic!/unreachable!/todo! outside tests
+grep -rn 'panic!\|unreachable!\|todo!\|unimplemented!' src/ | grep -v '#\[cfg(test\|// allow-panic:'
+
+# D3: std::sync lock guard held across .await
+for f in $(grep -rln 'std::sync::\(Mutex\|RwLock\)\|\.lock()\|\.write()\|\.read()' src/); do
+  grep -qn '\.await' "$f" && echo "$f: possible lock-across-await"
+done
+
+# D9: unsafe without SAFETY comment
+grep -rn 'unsafe {' src/ | grep -v '// SAFETY:'
+
+# D7: catch-all on domain enums
+grep -rn '_ =>' src/ | grep -v '#\[cfg(test\|// allow-wildcard:'
+```
+**Fails when**: D1 matches in production handler/service/worker code, or D9 matches anywhere.
+**Remediation** per violation:
+- `unwrap()`/`expect()` → replace with `?` + `AppError` variant.
+- `panic!`/`todo!` in handlers/services → remove or convert to `Err(AppError::...)`.
+- Lock-across-await → switch to `tokio::sync::Mutex`.
+- `unsafe` without `// SAFETY:` → add the contract comment or remove the unsafe block.
+- Catch-all `_ =>` on domain enum → add explicit arms for each variant.
+**References**: `rust-panic-vs-result`, `rust-concurrency`, `rust-unsafe`, `rust-pattern-matching`,
+`rust-ownership-borrowing`; full detector suite in `agents/review/rust-correctness`.
+**Skip**: never skippable, but only runs in full suite (not fast subset).
+**Stop-gate**: NO (only in full suite).
+
+---
+
+### Step 9 — Patterns Compliance Review
 ```
 Invoke agent: review/patterns-compliance
 Run on: all .rs files touched since last user message
@@ -159,7 +192,7 @@ Run on: all .rs files touched since last user message
 
 ---
 
-### Step 9 — Security Audit
+### Step 10 — Security Audit
 ```bash
 cargo audit
 ```
@@ -168,7 +201,7 @@ cargo audit
 `audit.toml` with a justification comment.
 **Skip condition**: `cargo-audit` not installed. Emit:
 ```
-WARN: step 9 skipped — cargo-audit not installed.
+WARN: step 10 skipped — cargo-audit not installed.
 Install with: cargo install cargo-audit
 ```
 Warn and continue. Note: skipping audit means security vulnerabilities may be unreported.
@@ -176,7 +209,7 @@ Warn and continue. Note: skipping audit means security vulnerabilities may be un
 
 ---
 
-### Step 10 — Release Build (Optional)
+### Step 11 — Release Build (Optional)
 ```bash
 cargo leptos build --release
 ```
@@ -202,9 +235,10 @@ Present results as a pass/fail table:
  5  sqlx prepare --check         PASS     3.2s
  6  migration safety             PASS     0.1s
  7  hydration lint               FAIL     0.1s
- 8  patterns compliance          PASS     5.3s
- 9  cargo audit                  PASS     2.1s
-10  leptos build --release       -        skipped (RUSTFA_FULL_GATE not set)
+ 8  rust correctness lint        PASS     0.2s
+ 9  patterns compliance          PASS     5.3s
+10  cargo audit                  PASS     2.1s
+11  leptos build --release       -        skipped (RUSTFA_FULL_GATE not set)
 
 RESULT: FAIL
 
@@ -248,7 +282,7 @@ do NOT cause BLOCK. They add items to the next-steps checklist.
 
 | Variable | Effect |
 |---|---|
-| `RUSTFA_FULL_GATE=1` | Runs all 10 steps including step 10 (release build). Makes Stop hook run full suite instead of fast subset. |
+| `RUSTFA_FULL_GATE=1` | Runs all 11 steps including step 11 (release build). Makes Stop hook run full suite instead of fast subset. |
 | `RUSTFA_SKIP_AUDIT=1` | Skips step 9 (`cargo audit`). Use only in environments without internet access. |
 | `SQLX_OFFLINE=true` | Set this in your build environment to use `.sqlx/` cache without a live database. Required for Docker offline builds. |
 
@@ -262,7 +296,7 @@ The `stop-gate` hook runs these steps only (to keep the Stop hook under 5 second
 - Step 6: migration safety grep
 - Step 7: hydration discipline greps
 
-If `RUSTFA_FULL_GATE=1` is set, the Stop hook runs all 10 steps.
+If `RUSTFA_FULL_GATE=1` is set, the Stop hook runs all 11 steps.
 
-The full suite (steps 1–10) is run by the post-generation auto-chain and by
+The full suite (steps 1–11) is run by the post-generation auto-chain and by
 `/rusty:gate`.

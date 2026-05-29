@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# post-rs-fmt — PostToolUse hook for rust-fullstack-agents.
+# post-rs-fmt — PostToolUse hook for rusty.
 # Runs rustfmt on .rs files; warns on Cargo.toml workspace issues and
 # migration filename convention violations.
 set -euo pipefail
@@ -21,7 +21,7 @@ case "$file_path" in
     *.rs)
         if [ -f "$file_path" ]; then
             rustfmt --edition 2021 --emit=files "$file_path" 2>&1 \
-                || echo "[rust-fullstack-agents] rustfmt unavailable or failed: $file_path" >&2
+                || echo "[rusty] rustfmt unavailable or failed: $file_path" >&2
         fi
         exit 0
         ;;
@@ -33,7 +33,7 @@ case "$file_path" in
         if [ -f "$file_path" ]; then
             if grep -q '^\[workspace\]' "$file_path" 2>/dev/null; then
                 if ! grep -q 'resolver\s*=' "$file_path" 2>/dev/null; then
-                    echo "[rust-fullstack-agents] Cargo.toml: virtual workspace missing resolver — add resolver = \"2\" (or 3 for edition 2024)" >&2
+                    echo "[rusty] Cargo.toml: virtual workspace missing resolver — add resolver = \"2\" (or 3 for edition 2024)" >&2
                 fi
             fi
         fi
@@ -46,7 +46,7 @@ case "$file_path" in
     */migrations/*.sql|migrations/*.sql)
         basename_part="$(basename "$file_path")"
         if ! printf '%s' "$basename_part" | grep -qE '^[0-9]{14}_[a-z0-9_]+\.sql$'; then
-            echo "[rust-fullstack-agents] Migration filename does not match convention ^[0-9]{14}_[a-z0-9_]+\\.sql\$: $file_path" >&2
+            echo "[rusty] Migration filename does not match convention ^[0-9]{14}_[a-z0-9_]+\\.sql\$: $file_path" >&2
         fi
         exit 0
         ;;

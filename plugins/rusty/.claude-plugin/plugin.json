@@ -1,7 +1,7 @@
 {
   "name": "rusty",
   "description": "Pattern-driven code generation, review, scaffolding, debugging, and quality gates for Rust+Leptos+Axum+SQLx fullstack applications. SSR-first, server-fn-first, single-language discipline.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "license": "MIT",
   "author": {
     "name": "Adel Abdelgawad",
@@ -23,7 +23,19 @@
     "postgres",
     "tokio",
     "server-functions",
-    "cargo-leptos"
+    "cargo-leptos",
+    "ownership",
+    "borrow-checker",
+    "lifetimes",
+    "concurrency",
+    "traits",
+    "generics",
+    "error-handling",
+    "testing",
+    "unsafe",
+    "bug-detection",
+    "rust-book",
+    "correctness"
   ],
   "repository": "https://github.com/adelabdelgawad/fullstack-agents"
 }

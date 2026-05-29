@@ -32,13 +32,13 @@ Rust+Leptos+Axum+SQLx applications. SSR-first, server-fn-first, single language.
 | `analyze`  | Codebase, architecture, dependencies, patterns           |
 | `generate` | Entity, page, form, server-fn, migration, job, websocket |
 | `scaffold` | Project, workspace, domain/auth/jobs modules             |
-| `review`   | Quality, security, performance, patterns, hydration      |
+| `review`   | Quality, security, performance, patterns, hydration, correctness |
 | `debug`    | Error diagnosis, logs, profiling, hydration mismatch     |
 | `optimize` | Performance, queries, WASM bundle, cleanup, refactoring  |
 | `validate` | Entity, server-fn arch, hydration boundary               |
 | `gate`     | Non-skippable quality-gate suite before commit/PR        |
 
-## Skill Domains (29)
+## Skill Domains (40)
 
 **Meta/orchestration:** using-rusty, rust-codebase-scanning, quality-gates
 
@@ -57,6 +57,15 @@ sqlx-offline, sqlx-errors
 background-jobs, data-table
 
 **Workflow (2):** debug, batch-error-resolution
+
+**Rust language core (11):** rust-ownership-borrowing, rust-lifetimes,
+rust-iterators-closures, rust-smart-pointers, rust-concurrency,
+rust-traits-generics, rust-pattern-matching, rust-panic-vs-result,
+rust-testing, rust-collections, rust-unsafe
+
+Each language-core skill is grounded in The Rust Programming Language (The Book)
+and ships grep detectors for the bugs it covers. They back the `/rusty:review correctness`
+agent and auto-trigger from the `prompt-scan` hook on matching language keywords.
 
 ## Philosophy
 

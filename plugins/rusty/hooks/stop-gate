@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stop-gate — Stop hook for rust-fullstack-agents.
+# stop-gate — Stop hook for rusty.
 # Runs the fast quality-gate subset on Rust files touched since the last
 # user message. Blocks the Stop if any gate fails.
 set -euo pipefail
@@ -94,7 +94,7 @@ done
 
 if [ "$has_rust_file" = "false" ]; then
     # No Rust files touched; skip all gates.
-    echo "[rust-fullstack-agents] quality gates passed."
+    echo "[rusty] quality gates passed."
     exit 0
 fi
 
@@ -187,7 +187,7 @@ for fp in "${touched_paths[@]:-}"; do
 
     # Warn (non-blocking) for LocalResource::new.
     if grep -qn 'LocalResource::new' "$fp" 2>/dev/null; then
-        echo "[rust-fullstack-agents] WARN: LocalResource::new found in ${fp} — ensure this is browser-only data, not primary SSR data." >&2
+        echo "[rusty] WARN: LocalResource::new found in ${fp} — ensure this is browser-only data, not primary SSR data." >&2
     fi
 
     # Check for unwrap()/expect() inside #[server] bodies (heuristic: within server fn blocks).
@@ -227,5 +227,5 @@ if [ "${RUSTFA_FULL_GATE:-0}" = "1" ] && [ -f "${project_dir}/Cargo.toml" ]; the
 fi
 
 # All gates passed.
-echo "[rust-fullstack-agents] quality gates passed."
+echo "[rusty] quality gates passed."
 exit 0

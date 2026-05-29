@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# session-start — SessionStart hook for rust-fullstack-agents.
+# session-start — SessionStart hook for rusty.
 # Initialises per-session state and emits the plugin armed banner.
 set -euo pipefail
 
@@ -41,18 +41,30 @@ fi
 
 # Emit the armed banner to stdout (SessionStart context injection).
 cat <<'BANNER'
-====================================================
-RUST+LEPTOS PLUGIN ARMED (rust-fullstack-agents v3)
-====================================================
-Before any Rust code:
-  1. Invoke Skill: using-rust-fullstack-agents (routing gate)
-  2. If Cargo.toml exists in this workspace, invoke Skill: rust-codebase-scanning
-  3. Match user intent → relevant domain skill from the routing table
+==========================================================================
+RUSTY PLUGIN ARMED — Rust+Leptos+Axum+SQLx + full Rust-Book correctness layer
+==========================================================================
+EXTREMELY IMPORTANT — these rules are mandatory, not suggestions:
 
-PreToolUse hook will BLOCK edits to *.rs / Cargo.toml / migrations/ until
-the meta-skill and codebase-scan have been invoked.
+  Before ANY Rust code (write / edit / review / debug):
+    1. Invoke Skill: rusty:using-rusty          (the routing gate — ALWAYS FIRST)
+    2. If Cargo.toml exists: Skill: rusty:rust-codebase-scanning  (reads project style)
+    3. Route to the matching domain skill from the using-rusty routing table.
 
-Run `/rust-fullstack-agents:gate` before declaring work done.
+If there is even a 1% chance a rusty skill applies to what you are doing,
+invoke it. This is not optional.
+
+Language-level correctness layer now active — 11 Rust-Book-grounded skills
+cover ownership/borrowing, lifetimes, concurrency (Send/Sync, lock-across-await),
+smart pointers (Rc/Arc/RefCell/Weak), traits/generics, pattern matching,
+panic-vs-Result, iterators/closures, collections, testing, and unsafe — each
+with grep detectors. Route through rusty:using-rusty.
+
+PreToolUse hook BLOCKS edits to *.rs / Cargo.toml / migrations/ until
+rusty:using-rusty and rusty:rust-codebase-scanning have been invoked.
+
+Run `/rusty:gate` before declaring work done.
+==========================================================================
 BANNER
 
 exit 0

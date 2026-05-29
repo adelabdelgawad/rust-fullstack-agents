@@ -1,7 +1,7 @@
 ---
 name: hydration
 description: Reviews Leptos view! blocks and component code for hydration anti-patterns including cfg! in views, missing tbody, Effect reading Resources, and bad RwSignal derivation.
-tools: Read, Write, Edit, Bash, Glob, Grep
+tools: Read, Bash, Grep
 ---
 
 # hydration — Leptos Hydration Discipline Review

@@ -1,6 +1,6 @@
 ---
 name: batch-error-resolution
-description: Resolve cascading Rust compiler errors in a single pass without intermediate rebuilds. Trigger keywords: cascade, multiple errors, cargo check, clippy errors, batch fix, compiler errors, 30 errors, type mismatch, missing trait, lifetime.
+description: Resolve cascading Rust compiler errors in a single pass without intermediate rebuilds. Trigger keywords: cascade, multiple errors, cargo check, clippy errors, batch fix, compiler errors, 30 errors, type mismatch, missing trait, lifetime, From conversion, enum variant, exhaustive match, AppError. Auto-triggers on ANY cargo check or clippy output with 3 or more errors; on any structural change (new enum variant, trait rename, feature flag) that fans out errors across multiple files.
 ---
 
 # Batch Error Resolution
@@ -55,7 +55,7 @@ Group every error by root cause. Common cascade categories:
 | Lifetime parameter rename | All generic call sites fail | Rename at definition |
 | New enum variant without exhaustive match | Every `match` on that enum fails | Add arm to each match |
 | `#[derive(Clone)]` missing | Every `.clone()` call on the type fails | Add derive to definition |
-| Type changed from `T` to `Option<T>` | All `.field` accesses need `?` or `unwrap` | Fix all access sites |
+| Type changed from `T` to `Option<T>` | All `.field` accesses need `?` or explicit match | Fix all access sites |
 | Newtype wrapper added | All construction sites fail | Update construction |
 | Module renamed / moved | All `use` paths fail | Update paths |
 
@@ -189,6 +189,12 @@ error[E0004]: non-exhaustive patterns: `AppError::RateLimit` not covered
 Fix: add `AppError::RateLimit => (StatusCode::TOO_MANY_REQUESTS, "rate limited")` to
 the `IntoResponse` impl, then add the arm to each remaining match site.
 
+> **Book anchor — ch09-02 Recoverable Errors with `Result`:** the `?` operator calls
+> `From::from(e)` under the hood. Adding a `#[from]` variant to `AppError` is the
+> idiomatic way to wire a new error source into this conversion chain — a single
+> definition fix that collapses all call-site `map_err` repetitions into `?`.
+> https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html
+
 ---
 
 ### Output Format
@@ -238,6 +244,71 @@ Fix order: #3 (definition) → #2 (paths) → #1 (imports)
 
 ---
 
+## Forbidden Patterns
+
+### Forbidden 1 — Fixing Errors One-at-a-Time With Intermediate Rebuilds
+
+**Forbidden:** Running `cargo check` / `cargo clippy` more than twice (once for COLLECT,
+once for VERIFY) in a single batch-fix session.
+
+**Why:** Each intermediate build surfaces a new error list shaped by whichever earlier
+errors have been resolved. Analysis done on the original list is invalidated; the agent
+starts chasing a moving target, multiplying wall-clock time and risking incorrect root-cause
+attribution.
+
+**Fix:** COLLECT once, ANALYZE in full, RESOLVE all identified root causes, VERIFY once.
+
+```bash
+# Detector — count cargo check/clippy invocations in the current shell history
+# More than 2 invocations before the session ends is a process violation.
+# heuristic — only covers interactive shell sessions; agent tool-call rebuilds
+# are not in shell history; this is a process-review aid, not a hard gate.
+history | grep -cE 'cargo (check|clippy)'
+```
+
+---
+
+### Forbidden 2 — `#[allow(...)]` to Bury Cascade Errors
+
+**Forbidden:** Adding `#[allow(unused)]`, `#[allow(dead_code)]`, or any `#[allow(...)]`
+attribute to silence errors that are part of a cascade.
+
+**Why:** Suppression disguises the cascade as resolved. The root cause remains; downstream
+errors resurface in a different form after the next structural change, often harder to trace.
+
+**Fix:** Identify the root cause via ANALYZE and fix the definition — not the symptom.
+
+```bash
+# Detector
+# heuristic — matches outer (#[allow(]) and inner (#![allow(]) attribute forms;
+# a commented-out allow on the same line is excluded; rustc/clippy is the real gate.
+grep -rEn '#!?\[allow\(' src/ | grep -v '//'
+```
+
+---
+
+### Forbidden 3 — `cargo fix --allow-dirty` Without Prior Analysis
+
+**Forbidden:** Running `cargo fix --allow-dirty` as the first response to a cascade
+without completing the ANALYZE step.
+
+**Why:** `cargo fix` applies the compiler's suggested resolution, which is often syntactically
+correct but semantically wrong (e.g., inserting `.clone()` everywhere when the real fix is
+adding `Copy`, or inserting `_` arms in match blocks when the real fix is a new `IntoResponse`
+mapping).
+
+**Fix:** ANALYZE the cascade first; apply `cargo fix` only for well-understood mechanical
+fixes (import insertion, lint suggestions) confirmed correct by ANALYZE.
+
+```bash
+# Detector — flag any cargo fix call in the session
+# heuristic — only covers interactive shell sessions; agent tool-call invocations
+# are not in shell history; this is a process-review aid, not a hard gate.
+history | grep 'cargo fix'
+```
+
+---
+
 ## Verification Hooks
 
 ### Hook 1 — Single rebuild after batch fix
@@ -256,7 +327,8 @@ cargo sqlx prepare --check --workspace 2>&1
 
 ### Hook 3 — Exhaustive match after enum change
 ```bash
-grep -rn 'match.*err\|match.*error\|match.*AppError' src/ | grep -v '//'
+# heuristic — matches common match-on-error patterns; not exhaustive; rustc/clippy is the real gate.
+grep -rEn 'match.*err|match.*error|match.*AppError' src/ | grep -v '//'
 ```
 **Manual check**: after adding an `AppError` variant, each match listed must have an arm
 for the new variant.
@@ -269,6 +341,12 @@ Count `cargo check` / `cargo clippy` invocations; there should be exactly 2
 
 ---
 
+## Related Skills
+
+- `rust-panic-vs-result` — when the cascade is caused by a structural shift from `panic!`
+  to `Result` propagation (e.g., converting an infallible function to fallible), consult
+  this skill before ANALYZE to establish the correct error-propagation target type.
+
 ## References
 
 - `debug` — use for single-error investigation; switch to `batch-error-resolution` when
@@ -278,3 +356,4 @@ Count `cargo check` / `cargo clippy` invocations; there should be exactly 2
 - `rust-error-handling` — new `AppError` variants are the most common trigger for a
   match-exhaustiveness cascade.
 - [rustc error index](https://doc.rust-lang.org/error_codes/error-index.html)
+- [The Rust Book ch09-02 Recoverable Errors with `Result`](https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html)

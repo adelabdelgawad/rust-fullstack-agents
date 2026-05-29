@@ -251,7 +251,7 @@ pub fn BulkDeletePosts(posts: Vec<Post>) -> impl IntoView {
 
 ```bash
 # Detect spawn_local used for form mutations (should use ActionForm instead)
-grep -rn 'spawn_local' src/ | grep -v '// @non-form\|#\[cfg(test\)'
+grep -rn 'spawn_local' src/ | grep -v '// @non-form\|#\[cfg(test'
 
 # Detect Effect polling action signals (should use version() as source)
 grep -rn -A20 'Effect::new' src/ | grep '\.value()\|\.pending()'
